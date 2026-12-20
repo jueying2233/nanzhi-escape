@@ -9,15 +9,17 @@ main{width:min(92vw,490px);margin:auto;padding:3vh 0}small{color:#dbc591;letter-
 .trap{background:#592925;color:#ffb7a3;box-shadow:inset 0 0 12px #281719}
 .item{background:#695432;border:1px solid #d7b979}.door{background:#285b54;border:2px double #9bbeb1}
 .cell img{position:absolute;width:92%;filter:drop-shadow(0 0 4px #ffc)}
-#pad{display:grid;grid-template-columns:repeat(3,64px);gap:5px;justify-content:center}#pad button{font:22px system-ui}#msg{min-height:26px;font-size:15px;color:#ffdda9}footer{font-size:13px;color:#c6d6cc}dialog{background:#101f1c;color:#f7e8cf;border:1px solid #a88b56;border-radius:14px;width:min(90%,390px);padding:30px 18px}dialog::backdrop{background:#030807bf;backdrop-filter:blur(5px)}dialog button{display:block;margin:12px auto 0;width:88%}#revive{background:#ebcf94;color:#231d16}#revive:disabled{cursor:default}progress{accent-color:#dbb572;width:88%}h2{font-weight:400} [hidden]{display:none!important}
+.cell.step{cursor:pointer;box-shadow:inset 0 0 0 2px #e3c68e}
+.cell.step:empty:after{content:"";width:9px;height:9px;border-radius:50%;background:#f0d49a}
+.cell.step:active{filter:brightness(1.5)}#msg{min-height:26px;font-size:15px;color:#ffdda9}footer{font-size:13px;color:#c6d6cc}dialog{background:#101f1c;color:#f7e8cf;border:1px solid #a88b56;border-radius:14px;width:min(90%,390px);padding:30px 18px}dialog::backdrop{background:#030807bf;backdrop-filter:blur(5px)}dialog button{display:block;margin:12px auto 0;width:88%}#revive{background:#ebcf94;color:#231d16}#revive:disabled{cursor:default}progress{accent-color:#dbb572;width:88%}h2{font-weight:400} [hidden]{display:none!important}
 </style>
 <main><small>画皮 · 无相　/　迷宅</small><h1>助力南枝逃离原生家庭</h1>
 <p>收齐金色的钥、信、箱，走到「出」字门。</p>
 <header><span id="level"></span><span id="bag"></span><button id="reset">重开本关</button></header>
-<div id="board" aria-label="迷宫，滑动或用方向键移动"></div>
+<div id="board" aria-label="迷宫，点击相邻亮框、滑动或用方向键移动"></div>
 <p id="msg" role="status"></p>
-<div id="pad"><button style="grid-column:2" aria-label="向上">↑</button><button style="grid-column:1" aria-label="向左">←</button><button aria-label="向下">↓</button><button aria-label="向右">→</button></div>
-<footer>滑动棋盘或按方向键移动<a href="https://jueying2233.github.io/portfolio-pages/">返回短片 ↗</a></footer></main>
+
+<footer>点击相邻亮框移动，也可滑动<a href="https://jueying2233.github.io/portfolio-pages/">返回短片 ↗</a></footer></main>
 <dialog id="modal"><small id="tag"></small><h2 id="title"></h2><p id="copy"></p><progress hidden max="15"></progress><button id="revive"></button><button id="again">重新挑战本关</button></dialog>
 <script>
 const el=id=>document.getElementById(id), modal=el('modal'),board=el('board'),bar=document.querySelector('progress');
@@ -32,12 +34,16 @@ function start(){
  modal.close();mode='play';tiles=maps[stage].slice(2).join('').split('');
  pos=0;count=0;oil=maps[stage][1];draw('避开红雾，灯油耗尽就会迷失。');
 }
+// 使用行列距离判断相邻，避免左右边界跨行和斜向跳跃。
+function adjacent(i){
+ return i>=0&&i<49&&tiles[i]!=='#'&&Math.abs(i%7-pos%7)+Math.abs(Math.floor(i/7)-Math.floor(pos/7))===1;
+}
 function draw(message){
  el('level').textContent=(stage+1)+'/3 · '+maps[stage][0];el('bag').textContent='灯油 '+oil+'　行囊 '+count+'/3';
  el('msg').textContent=message;
  board.innerHTML=tiles.map((c,i)=>{
  const kind=c==='#'?'wall':c==='雾'?'trap':c==='E'?'door':'钥信箱'.includes(c)?'item':'';
- return '<div class="cell '+kind+'">'+(i===pos?'<img src="favicon.png" alt="南枝">':c==='E'?'出':kind&&kind!=='wall'?c:'')+'</div>';
+ return '<div class="cell '+kind+(adjacent(i)?' step':'')+'">'+(i===pos?'<img src="favicon.png" alt="南枝">':c==='E'?'出':kind&&kind!=='wall'?c:'')+'</div>';
  }).join('');
 }
 function move(d){
@@ -79,11 +85,27 @@ el('revive').onclick=()=>{
  }
  tick();timer=setInterval(tick,100);
 };
-document.querySelectorAll('#pad button').forEach((b,i)=>b.onclick=()=>move(dirs[i]));
 onkeydown=e=>{const i=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].indexOf(e.key);if(i>=0){e.preventDefault();move(dirs[i])}};
+// 单击和滑动共用一次手势判定，防止松手时重复移动。
 let point;
-board.onpointerdown=e=>{point=[e.clientX,e.clientY];board.setPointerCapture(e.pointerId)};
-board.onpointerup=e=>{if(!point)return;let x=e.clientX-point[0],y=e.clientY-point[1];point=null;if(Math.max(Math.abs(x),Math.abs(y))>15)move(Math.abs(x)>Math.abs(y)?Math.sign(x):7*Math.sign(y))};
+board.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ point=[e.clientX,e.clientY];
+ board.setPointerCapture(e.pointerId);
+};
+board.onpointercancel=()=>{point=null};
+board.onpointerup=e=>{
+ if(!point||!e.isPrimary)return;
+ const x=e.clientX-point[0],y=e.clientY-point[1];
+ point=null;
+ if(Math.max(Math.abs(x),Math.abs(y))>15){
+  move(Math.abs(x)>Math.abs(y)?Math.sign(x):7*Math.sign(y));
+  return;
+ }
+ // 指针捕获后事件目标是棋盘，按松手坐标取实际格子。
+ const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');
+ const i=Array.from(board.children).indexOf(cell);
+ if(adjacent(i))move(i-pos);
+};
 start();
 </script></html>
-
