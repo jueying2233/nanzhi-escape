@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>南枝还贷记 · 画皮无相</title><link rel="icon" href="favicon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101924;color:#f6ecd3;font:16px/1.65 system-ui}main{width:min(94%,830px);margin:4vh auto}nav,header,footer{display:flex;align-items:center;justify-content:space-between}nav,a,small{color:#e9be86;font-size:14px;text-decoration:none}h1,h2{font-family:serif;font-weight:500;margin:.45em 0}h1{font-size:clamp(29px,5vw,45px)}button{cursor:pointer;border:1px solid #78878b77;background:#1d2c39;color:inherit;font:inherit;padding:9px 17px;border-radius:9px;touch-action:manipulation}button:disabled{opacity:.6;cursor:default}
+.stats{display:flex;justify-content:space-between;color:#b8c9d4;font-size:14px}b{display:block;font-size:clamp(18px,4vw,26px);font-variant-numeric:tabular-nums;color:#fff2cf}#cash{color:#89efaf}progress{width:100%;accent-color:#89efaf;height:8px;margin:15px 0}canvas{display:block;width:100%;border-radius:12px;touch-action:none;cursor:pointer}#action{width:100%;background:#ffcf89;color:#281e1e;font-weight:bold;margin-top:14px;padding:13px}p{color:#c3cdd5;font-size:15px}footer{margin-top:26px;border-top:1px solid #ffffff24;padding-top:16px} @media(max-height:500px){main{width:min(90%,520px);margin:0 auto}nav,h1{display:none}header{float:right}progress{margin:2px}canvas{max-height:62vh;object-fit:contain}}
+</style>
+<main><nav>画皮 · 无相　 /　街机篇<a href="./index.html">去玩迷宅 ↗</a></nav>
+<header><h1>南枝还贷记</h1><button id="pause" disabled>暂停</button></header>
+<div class="stats"><div>手中现金<b id="cash"></b></div><div>剩余房贷<b id="debt"></b></div><div>下个检查点<b id="dist"></b></div></div>
+<progress id="meter" max="1000" value="0"></progress>
+<canvas width="1040" height="620" aria-label="南枝跑酷，点击跳跃"></canvas>
+<button id="action">开始奔跑</button><p id="tip" role="status"></p>
+<p>绿钞 +5 万　·　撞到王生或青黛 −5 万<br>每 250 米还款 25 万，多余现金保留。跑完四段，还清 100 万房贷。</p>
+<footer><a href="https://jueying2233.github.io/portfolio-pages/">← 返回短片</a><button id="reset">从头再来</button></footer></main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
+g.scale(2,2);
+const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function label(t,x,y,c,size=16){g.fillStyle=c;g.font='bold '+size+'px system-ui';g.textAlign='center';g.fillText(t,x,y)}
+// 每段 8 张钞票、3 名拦路人。空中钞票需要起跳，地面钞票可直接拾取。
+const routes=['mamhmahmhma','mahmmhahmam','ahmahmmahmm','mhamhamahmm'];
+let state,leg,d,money,bank,y,v,items,flash,until,ad,last=0;
+function section(i,b){
+ leg=i;bank=money=b;d=i*250;y=v=until=0;
+ items=[...routes[i]].map((type,j)=>({type,x:d+26+j*20,h:type==='a'?108:24,person:(j+i)%2}));
+ // 障碍交替出现，让每段都有王生和青黛。
+ let k=i;for(const o of items)if(o.type==='h')o.person=k++%2;
+ change('ready');
+}
+const words={ready:'开始奔跑',run:'跳跃 · 点击画面或按空格',pause:'继续奔跑',lost:'看 15 秒公益广告复活',win:'再跑一次',ad:'公益广告'};
+function change(s){
+ state=s;$('action').textContent=words[s];$('action').disabled=s==='ad';$('pause').disabled=s!=='run';
+ $('tip').textContent=({ready:'点画面出发，靠近红色人物时起跳。',run:'空中绿钞需要跳起拾取。',pause:'已暂停，点击继续。',lost:'还差 '+(25-money)+' 万。复活重跑本段，保留此前还款和结余。',ad:'倒计时结束后可重跑本段，切到后台暂停计时。',win:'四次还款完成，南枝终于拿到了自己的房钥匙。'})[s];
+}
+function act(){
+ if(state==='run'){if(y===0)v=455}
+ else if(state==='ready'||state==='pause')change('run');
+ else if(state==='lost'){ad=15;change('ad')}
+ else if(state==='win')section(0,0)
+}
+$('action').onclick=act;canvas.onclick=act;$('reset').onclick=()=>section(0,0);$('pause').onclick=()=>change('pause');
+onkeydown=e=>{if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)act()}};
+document.onvisibilitychange=()=>{last=performance.now();if(document.hidden&&state==='run')change('pause')};
+// 灯牌位置以米为单位。每个物体只结算一次，现金可以为负。
+function step(dt){
+ if(document.hidden)return;
+ if(state==='ad'){
+ ad-=dt;if(ad<=0){section(leg,bank);return}
+ $('action').textContent='公益广告 · '+Math.ceil(ad)+' 秒';return
+ }
+ if(state!=='run')return;
+ d+=(16+leg*1.5)*dt;v-=1100*dt;y=Math.max(0,y+v*dt);if(!y)v=0;
+ until-=dt;
+ for(const o of items){
+ if(o.hit||Math.abs(o.x-d)>3)continue;
+ const hazard=o.type==='h';
+ if(hazard?y<47:Math.abs(y+25-o.h)<36){
+ o.hit=true;money+=hazard?-5:5;flash=hazard?'−5 万':'+5 万';until=.6;
+ }}
+ if(d>=(leg+1)*250){
+ d=(leg+1)*250;
+ if(money<25){change('lost');return}
+ money-=25;
+ if(leg===3){change('win');return}
+ section(leg+1,money);change('run');flash='已还 25 万';until=1.2
+ }
+}
+// 原创像素人物，发髻、衣色和步态区分角色。
+// 每个字符对应一个像素。三人分别用青绿、赭红和紫红，深色轮廓保证夜景可读。
+const faces=[
+[
+'       ####',
+'      #hHHh#',
+'      #hHhh#',
+'     ##gggg###',
+'    #hHHhhhHHh#',
+'   #hHHhhhhhhh#',
+'   #hhhhhhh#hhh#',
+'   #hhhhh#ss#hh#',
+'   #hhh#ssssss#',
+'    #hspsss#ws#',
+'    #hhssssppr#',
+'     ##psssss#',
+'       ##pp##'],
+[
+'',
+'',
+'      ##  ###',
+'     #hh##hh##',
+'    #hHHHHhhhh#',
+'   #hhhhhhhhhh#',
+'   #hhh##hh#hhh#',
+'   #hh#ss##ss#h#',
+'   #hhssss###s#',
+'    #hspsss#ws#',
+'    #hhssssppr#',
+'     ##psssrr#',
+'       ##pp##'],
+[
+'',
+'    ###',
+'   #Hhh# ####',
+'   #hhg##hhhh#',
+'  #hhg#HHHHhhh#',
+'  #hh#HHhhhhhhh#',
+'  #hhhhhhh#hhhh#',
+'  #hhhhh##s#hhh#',
+'  #hh#ggsssss#h#',
+'  #hh#rpsss#ws#',
+'  #hhh#ssssppr#',
+' #hhhhhpsssss#',
+' #hhhhh##pp##']
+];
+const robes=[
+['      #aWssWb#','     #abWWWaab#','     #aabWabb#','     #bbbbbb#','     #gggggg#','    #ababbabc#','   #ababbabbac#','  #ababbabbbbc#','  #############'],
+['      #cWssWc#','     #bbWgWbbb#','     #bbWgWbc#','     #bbbgbbc#','     #bbbbbbc#','     #ccggccc#','     #bbb#bbc#','     #bbc#bbc#','     #########'],
+[' #hh# #aWspWa#',' #hh##abWaWabb#','#hhh##aabWabc#','#hh# #bbbbbbc#',' ##  #ggggggg#','    #bababbabc#','    #bababbabc#','   #bababbabbac#','   #############']
+];
+function person(x,z,n){
+ const colors={'#':'#171529',h:'#34283c',H:'#63506a',g:'#ffc556',s:'#ffe0bb',p:'#eaa180',r:'#cc5e62',W:'#fff7dd',w:'#fff',a:['#a1f6db','#ff9972','#ffa6ce'][n],b:['#40aa99','#c54640','#c34a88'][n],c:['#215563','#712e40','#692952'][n]};
+ const airborne=!n&&y>0,phase=n||state!=='run'?0:Math.floor(d*1.05)%6;
+ const swing=airborne?4:[0,2,4,0,-2,-4][phase],bob=airborne?0:[0,0,-1,0,0,-1][phase];
+ // 镜像拦路人，统一用脚底定位，跳起时前腿屈膝、后腿向后收。
+ function px(i,j,w,h,c){box(x+2.5*(n?9-i-w:i-9),z+2.5*(j-25),w*2.5,h*2.5,colors[c])}
+ function stamp(rows,top){rows.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]!==' ')px(i,j+top,1,1,row[i])})}
+ for(const side of [-1,1]){
+ const foot=8+side*(2+swing),lift=airborne?(side===1?3:1):side*swing<0?1:0;
+ px(foot,21-lift,2,3,'#');px(foot,22-lift,1,1,'W');px(foot,24-lift,3,1,'#')
+ }
+ if(!n){
+ // 飘带随步伐摆动。
+ px(2,15+bob,6,2,'a');px(0,16+bob,3,1,'b');
+ px(12,15+bob,3,3,'c');px(14,14+bob,2,2,'s')
+ }
+ stamp(faces[n],bob);stamp(robes[n],13+bob);
+ const hand=n?6:6-Math.round(swing*.75);
+ px(6,14+bob,3,3,'a');px(Math.min(hand,6),16+bob,Math.abs(hand-6)+3,2,'c');
+ px(hand,17+bob,2,2,'s');
+ if(n){box(x-23,z-87,46,20,'#762d40');label(n===1?'王生':'青黛',x,z-72,'#fff0cd',15)}
+}
+function draw(){
+ const sky=g.createLinearGradient(0,0,0,260);sky.addColorStop(0,'#223354');sky.addColorStop(1,'#dc9073');g.fillStyle=sky;g.fillRect(0,0,520,310);
+ g.fillStyle='#ffdf9c';g.beginPath();g.arc(415,67,35,0,7);g.fill();
+ for(let i=0;i<32;i++)box((i*119+520-d*.25%520)%520,12+i*41%90,2,2,'#ffedc9');
+ // 远楼与近处屋檐以不同速度移动。
+ for(let layer=1;layer<=2;layer++){
+ const shift=d*layer*layer*.75;
+ for(let i=Math.floor(shift/80);i<shift/80+7;i++){
+ const x=i*80-shift,z=layer===1?100+i*47%80:187+i*29%32;
+ box(x,z,81,260-z,layer===1?'#414668':'#202e43');
+ if(layer===2){for(let j=0;j<5;j++)box(x+j*6,z-j*4,83-j*12,5,'#172535')}
+ for(let j=0;j<4;j++)box(x+10+j*16,z+12,7,14,(i+j)%3?'#58617a':'#ffc583');
+ }}
+ box(0,260,520,50,'#14202e');box(0,260,520,3,'#ffcd8b');
+ for(let i=0;i<12;i++)box(i*52-d*8%52,275,37,3,'#344458');
+ const gate=76+((leg+1)*250-d)*8;
+ if(gate<580){box(gate,128,5,132,'#ffcf82');box(gate-43,105,90,28,'#8c3b35');label('还款 25万',gate,125,'#fff0bc')}
+ for(const o of items){
+ let x=76+(o.x-d)*8,z=260-o.h;
+ if(o.hit||x< -30||x>550)continue;
+ if(o.type==='h')person(x,260,1+o.person);
+ else{box(x-20,z-13,40,26,'#10543d');box(x-18,z-11,36,22,'#79f5a6');label('¥',x,z+7,'#115737',20)}
+ }
+ person(76,260-y,0);label(Math.floor(d)+' m',50,29,'#fff3cf');
+ if(until>0)label(flash,85,172-y,flash.startsWith('−')?'#ffbcac':'#bcffcd',18);
+ if(state!=='run'){
+ box(0,0,520,310,'#07152199');
+ const slide=Math.min(2,Math.floor((15-ad)/5));
+ label(state==='ad'?'反诈公益广告  ·  '+Math.ceil(ad)+' s':'第 '+(leg+1)+' 段  /  04',260,101,'#f8ce88');
+ label(state==='ad'?['警惕高额返利','切勿追加转账','保留证据，及时报警'][slide]:({ready:'点击出发',pause:'暂停中',lost:'本期还款不足',win:'房贷还清了！'})[state],260,157,'#fff5d6',29);
+ label(state==='ad'?['小额返利可能是诱饵','别为追回损失投入更多钱','保存聊天记录和交易凭证'][slide]:state==='lost'?'还差 '+(25-money)+' 万':state==='win'?'南枝，往前走吧。':state==='pause'?'点击继续':'跳过王生和青黛，收集绿色钞票',260,197,'#fff1dc',18);
+ }
+ $('cash').textContent=money+' 万';$('debt').textContent=(state==='win'?0:100-leg*25)+' 万';$('dist').textContent=Math.ceil((leg+1)*250-d)+' m';$('meter').value=d;
+}
+function loop(now){step(Math.max(0,Math.min(state==="ad"?15:.04,(now-last)/1000)));last=now;draw();requestAnimationFrame(loop)}
+section(0,0);requestAnimationFrame(loop);
+</script></html>
+
