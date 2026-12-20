@@ -2,7 +2,7 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>南枝还贷记 · 画皮无相</title><link rel="icon" href="favicon.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101924;color:#f6ecd3;font:16px/1.65 system-ui}main{width:min(94%,830px);margin:4vh auto}nav,header,footer{display:flex;align-items:center;justify-content:space-between}nav,a,small{color:#e9be86;font-size:14px;text-decoration:none}h1,h2{font-family:serif;font-weight:500;margin:.45em 0}h1{font-size:clamp(29px,5vw,45px)}button{cursor:pointer;border:1px solid #78878b77;background:#1d2c39;color:inherit;font:inherit;padding:9px 17px;border-radius:9px;touch-action:manipulation}button:disabled{opacity:.6;cursor:default}
-.stats{display:flex;justify-content:space-between;color:#b8c9d4;font-size:14px}b{display:block;font-size:clamp(18px,4vw,26px);font-variant-numeric:tabular-nums;color:#fff2cf}#cash{color:#89efaf}progress{width:100%;accent-color:#89efaf;height:8px;margin:15px 0}canvas{display:block;width:100%;border-radius:12px;touch-action:none;cursor:pointer}#action{width:100%;background:#ffcf89;color:#281e1e;font-weight:bold;margin-top:14px;padding:13px}p{color:#c3cdd5;font-size:15px}footer{margin-top:26px;border-top:1px solid #ffffff24;padding-top:16px} @media(max-height:500px){main{width:min(90%,520px);margin:0 auto}nav,h1{display:none}header{float:right}progress{margin:2px}canvas{max-height:62vh;object-fit:contain}}
+.stats{display:flex;justify-content:space-between;color:#b8c9d4;font-size:14px}b{display:block;font-size:clamp(18px,4vw,26px);font-variant-numeric:tabular-nums;color:#fff2cf}#cash{color:#89efaf}progress{width:100%;accent-color:#89efaf;height:8px;margin:15px 0}canvas{image-rendering:pixelated;display:block;width:100%;border-radius:12px;touch-action:none;cursor:pointer}#action{width:100%;background:#ffcf89;color:#281e1e;font-weight:bold;margin-top:14px;padding:13px}p{color:#c3cdd5;font-size:15px}footer{margin-top:26px;border-top:1px solid #ffffff24;padding-top:16px} @media(max-height:500px){main{width:min(90%,520px);margin:0 auto}nav,h1{display:none}header{float:right}progress{margin:2px}canvas{max-height:62vh;object-fit:contain}}
 </style>
 <main><nav>画皮 · 无相　 /　街机篇<a href="./index.html">去玩迷宅 ↗</a></nav>
 <header><h1>南枝还贷记</h1><button id="pause" disabled>暂停</button></header>
@@ -69,90 +69,120 @@ function step(dt){
 // 每个字符对应一个像素。三人分别用青绿、赭红和紫红，深色轮廓保证夜景可读。
 const faces=[
 [
-'       ####',
-'      #hHHh#',
-'      #hHhh#',
-'     ##gggg###',
-'    #hHHhhhHHh#',
-'   #hHHhhhhhhh#',
-'   #hhhhhhh#hhh#',
-'   #hhhhh#ss#hh#',
-'   #hhh#ssssss#',
-'    #hspsss#ws#',
-'    #hhssssppr#',
-'     ##psssss#',
-'       ##pp##'],
+'        ########',
+'      ##hhHHhhHh##',
+'     #hhHHHhhhHhhh#',
+'    #hhHHhhhhhphhh#',
+'   #hhHHhhhhh#sphhh#',
+'   #hHhhhhhh#sssphh#',
+'   #hhhhhh##ssssssh#',
+'   #hhhh##ssssssssh#',
+'   #hh##ssshhssshhs#',
+'   #h#pssssssssssss#',
+'   #h#ssssh##sss##s#',
+'    #hpssssHWsssHWs#',
+'    #hh#ssrrssssssr#',
+'     #h#psssssssss#',
+'      ##ppssssrrs#',
+'         #ppssss#',
+'          ######'],
 [
-'',
-'',
-'      ##  ###',
-'     #hh##hh##',
-'    #hHHHHhhhh#',
-'   #hhhhhhhhhh#',
-'   #hhh##hh#hhh#',
-'   #hh#ss##ss#h#',
-'   #hhssss###s#',
-'    #hspsss#ws#',
-'    #hhssssppr#',
-'     ##psssrr#',
-'       ##pp##'],
+'           ###  ##',
+'       ####HHh##h##',
+'    ###hhhHHhhhhhhH##',
+'     #hHHhhhHHhhHhhh#',
+'   ##hhhhHHhhHhh#hhh##',
+'    #hHHhhh#hhh#sphh#',
+'   #hhhhhh#shh#ssssh#',
+'    #hhhh#ssshsssssh#',
+'    #hh##sshhhssshhh#',
+'    #h#pgggggggsggggg',
+'    #hpsgWs##sgggs##g',
+'     #hsgsshhsgsgshhg',
+'     #h#pgggggsssggg#',
+'      ##psssssssssss#',
+'        #pssssrrrss#',
+'         #ppssssss#',
+'          ########'],
 [
-'',
-'    ###',
-'   #Hhh# ####',
-'   #hhg##hhhh#',
-'  #hhg#HHHHhhh#',
-'  #hh#HHhhhhhhh#',
-'  #hhhhhhh#hhhh#',
-'  #hhhhh##s#hhh#',
-'  #hh#ggsssss#h#',
-'  #hh#rpsss#ws#',
-'  #hhh#ssssppr#',
-' #hhhhhpsssss#',
-' #hhhhh##pp##']
+'     ####      ####',
+'    #hHHh#    #HHhh#',
+'    #h  hh####hh  h#',
+'    #hh##hhhhhh##hh#',
+'     ##hhHHHHhhhh##',
+'    #hhhHHhhhhhhhhh#',
+'   #hhhHhhhhh#hhhhhh#',
+'  gggrghhhh#shs#hhhhgg',
+'  g#rWrhhhpsspssphhh#g',
+'  g#hrhh#shhssssshhh#g',
+'  W#hh#ssssssssssss##W',
+'   #h#pssh##Wsss##Wh#',
+'   #hhpssshhsssshhsh#',
+'    #r#ssrrssssssrr#',
+'    #rh#psssssrsss#',
+'     #hh#ppssssss#',
+'      ### #######']
 ];
-const robes=[
-['      #aWssWb#','     #abWWWaab#','     #aabWabb#','     #bbbbbb#','     #gggggg#','    #ababbabc#','   #ababbabbac#','  #ababbabbbbc#','  #############'],
-['      #cWssWc#','     #bbWgWbbb#','     #bbWgWbc#','     #bbbgbbc#','     #bbbbbbc#','     #ccggccc#','     #bbb#bbc#','     #bbc#bbc#','     #########'],
-[' #hh# #aWspWa#',' #hh##abWaWabb#','#hhh##aabWabc#','#hh# #bbbbbbc#',' ##  #ggggggg#','    #bababbabc#','    #bababbabc#','   #bababbabbac#','   #############']
-];
+// 角色共用脚底锚点；南枝的裙摆、马尾、袖子跟随步态变化。
 function person(x,z,n){
- const colors={'#':'#171529',h:'#34283c',H:'#63506a',g:'#ffc556',s:'#ffe0bb',p:'#eaa180',r:'#cc5e62',W:'#fff7dd',w:'#fff',a:['#a1f6db','#ff9972','#ffa6ce'][n],b:['#40aa99','#c54640','#c34a88'][n],c:['#215563','#712e40','#692952'][n]};
- const airborne=!n&&y>0,phase=n||state!=='run'?0:Math.floor(d*1.05)%6;
- const swing=airborne?4:[0,2,4,0,-2,-4][phase],bob=airborne?0:[0,0,-1,0,0,-1][phase];
- // 镜像拦路人，统一用脚底定位，跳起时前腿屈膝、后腿向后收。
- function px(i,j,w,h,c){box(x+2.5*(n?9-i-w:i-9),z+2.5*(j-25),w*2.5,h*2.5,colors[c])}
- function stamp(rows,top){rows.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]!==' ')px(i,j+top,1,1,row[i])})}
- for(const side of [-1,1]){
- const foot=8+side*(2+swing),lift=airborne?(side===1?3:1):side*swing<0?1:0;
- px(foot,21-lift,2,3,'#');px(foot,22-lift,1,1,'W');px(foot,24-lift,3,1,'#')
+ const ghost=n===2&&leg>=2;
+ const colors={'#':'#181722',h:n===1?'#40312f':'#2d2932',H:n===1?'#785b4d':'#554d56',W:'#fff6e5',s:'#ffdfc9',p:'#db9d89',r:'#e88481',g:'#957452',a:'#a9b6bb',b:'#778695',c:'#475466',t:'#c9ae94',u:'#997b69',k:'#523e35',m:'#b6dbd1',j:'#6faca4',f:'#e7e4d9'};
+ if(ghost)Object.assign(colors,{s:'#b7bac3',p:'#777787',r:'#71616d',m:'#e2ded8',j:'#aea8ad',f:'#f5eee4'});
+ function stamp(rows,top,left=0){
+ rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){
+ const key=row[i];if(key===' ')continue;
+ box(x+2*(n?11-left-i:i+left-12),z+2*(top+j-40),2,2,colors[key]);
+ }});
  }
+ const jumping=!n&&y>0,step=!n&&!jumping&&state==='run'?Math.floor(d*.93)%8:0;
+ const sway=[0,1,2,1,0,-1,-2,-1][step],lift=jumping?1:Math.abs(sway)===2?1:0;
  if(!n){
- // 飘带随步伐摆动。
- px(2,15+bob,6,2,'a');px(0,16+bob,3,1,'b');
- px(12,15+bob,3,3,'c');px(14,14+bob,2,2,'s')
+ // 低马尾从耳后向后摆动，单独画在开衫后方。
+ stamp(['     #gg#','    #hHh#','   #hHhh#','  #hhHh#',' #hhHh#',' #hhh#','#hhh#','#hh#',' #h#','  #'],16-lift,-2);
+ for(const side of [-1,1]){
+ const foot=9+side*(3+(jumping?4:sway*2));
+ stamp([' #ss#',' #ps#',' #WW##',' #WWWW#','  ####'],35-(jumping?side>0?4:2:side*sway<0?2:0),foot);
  }
- stamp(faces[n],bob);stamp(robes[n],13+bob);
- const hand=n?6:6-Math.round(swing*.75);
- px(6,14+bob,3,3,'a');px(Math.min(hand,6),16+bob,Math.abs(hand-6)+3,2,'c');
- px(hand,17+bob,2,2,'s');
- if(n){box(x-23,z-87,46,20,'#762d40');label(n===1?'王生':'青黛',x,z-72,'#fff0cd',15)}
+ stamp(['       #aWsWWa#','      #aaWfWWba#','      #abWWWWba#','      #abWfWWbb#','      #abWWWWbb#','      #bbkkgkkb#','      #bbtuttu#','     #cbbtuttu#','     #cbbututtu#','     #cbbututtu#','     #cccututtuu#','     #ttuututtuu#','    #tttuututtuuk#','    #ttuutttuttuk#','   #tttuutttuttut#','  #tttuuttttuttut#','  #tuuuttttuttutu#','   #uuttttuuttuuk#','    #############'],18-lift);
+ stamp(['##','#a#','#ab###','#bbass#',' #cc##'],20-lift,15);
+ stamp(['  ###',' #aab#',' #abb#','#abb#','#bbc#','#cc#','#ss#',' ##'],19-lift,3-sway);
+ }else if(n===1){
+ stamp(['        #WWWWWW#','      #taWffffWat#','     #ttutWWWWtutt#','    #tttutuWWututt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #ttukkkggkkutt#','     #ukkHHkkHHku#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kkkk#kkkk#','      #hhhh#hhhh##','      #hhhh#hhhhhh#','      #############'],18);
+ }else{
+ stamp(['      #h#WssWWh#','     #mh#WssWWhm#','    #mmhWWWWWhhmm#','    #mmhWffWWhhmm#','   #mmmhWWffWhhmmm#','   #mmmWffWWWWfmmm#','  #mmmfWWWWWWWffmmm#','  #mmmfjjjjjjjjfmmm#',' #mmmWfmjjmmjjmfWmmm#',' #mmmWfWjWjjWjWfWmmm#','#mmmWffWWfjjfWWffWmmm#','#mmmWffWWfjjfWWffWmmm#',' #mmWffWWfjjfWWffWmm#',' #mmWffWWfjjfWWffWmm#','  #mfWWWWfjjfWWWffm#','   #fWWWffjmffWWWff#','   #fWWWffjmffWWWff#','  #fWWWfffjmffWWWWff#','  #fWWWfffjmffWWWWff#',' #ffWWWfffmmffWWWWfff#',' #fffWWfffffffWWWffff#','  ###################'],18);
+ }
+ stamp(faces[n],2-lift);
+ if(n===2){stamp(['r','r'],16,5);if(ghost)stamp(['pppp  ppp','h##p  h##','pppp  ppp'],12,9)}
+ if(n){box(x-23,z-104,46,20,'#762d40');label(n===1?'王生':'青黛',x,z-89,'#fff0cd',15)}
 }
+// 远景缓移，近岸栏杆与脚下石板分别按不同速度滚动。
+const town=new Image();
+town.src='town.webp';
 function draw(){
- const sky=g.createLinearGradient(0,0,0,260);sky.addColorStop(0,'#223354');sky.addColorStop(1,'#dc9073');g.fillStyle=sky;g.fillRect(0,0,520,310);
- g.fillStyle='#ffdf9c';g.beginPath();g.arc(415,67,35,0,7);g.fill();
- for(let i=0;i<32;i++)box((i*119+520-d*.25%520)%520,12+i*41%90,2,2,'#ffedc9');
- // 远楼与近处屋檐以不同速度移动。
- for(let layer=1;layer<=2;layer++){
- const shift=d*layer*layer*.75;
- for(let i=Math.floor(shift/80);i<shift/80+7;i++){
- const x=i*80-shift,z=layer===1?100+i*47%80:187+i*29%32;
- box(x,z,81,260-z,layer===1?'#414668':'#202e43');
- if(layer===2){for(let j=0;j<5;j++)box(x+j*6,z-j*4,83-j*12,5,'#172535')}
- for(let j=0;j<4;j++)box(x+10+j*16,z+12,7,14,(i+j)%3?'#58617a':'#ffc583');
- }}
- box(0,260,520,50,'#14202e');box(0,260,520,3,'#ffcd8b');
- for(let i=0;i<12;i++)box(i*52-d*8%52,275,37,3,'#344458');
+ box(0,0,520,310,'#183847');
+ if(town.naturalWidth)g.drawImage(town,-Math.round(d*.04),0,560,280);
+ const mist=g.createLinearGradient(0,80,0,260);
+ mist.addColorStop(0,'#04192b00');mist.addColorStop(1,'#041828ad');
+ g.fillStyle=mist;g.fillRect(0,80,520,180);
+ // 叶片沿街飘落，暂停时保持当前位置。
+ for(let i=0;i<12;i++){
+  const x=(i*139-d*1.7+2800)%560-18,z=(i*83+d*.72)%246;
+  box(x+Math.sin(z*.07)*9,z,4,2,i%2?'#e9954b':'#cf5542')
+ }
+ box(0,232,520,5,'#11212e');box(0,232,520,1,'#887758');
+ for(let i=0;i<9;i++){
+  const x=i*76-Math.round(d*5)%76;
+  box(x,224,9,36,'#122534');box(x-2,221,13,5,'#35505a');box(x,220,9,2,'#aaa080');
+  for(let k=1;k<=4;k++)box(x+k*15,237,3,23,'#162b38')
+ }
+ box(0,260,520,50,'#0c1e2b');
+ for(let row=0;row<3;row++)for(let j=0;j<12;j++){
+  const x=j*56-(Math.round(d*8)+row*27)%56,z=260+row*17;
+  box(x,z,54,15,['#527078','#354e5d','#203843'][row]);
+  box(x,z,54,2,row?'#52717b':'#e3c090');box(x+8,z+6,16,2,'#14253966');
+  box(x+32,z+10,9,1,'#94b1ad66')
+ }
+ box(8,8,84,29,'#081924a8');
  const gate=76+((leg+1)*250-d)*8;
  if(gate<580){box(gate,128,5,132,'#ffcf82');box(gate-43,105,90,28,'#8c3b35');label('还款 25万',gate,125,'#fff0bc')}
  for(const o of items){
@@ -162,9 +192,9 @@ function draw(){
  else{box(x-20,z-13,40,26,'#10543d');box(x-18,z-11,36,22,'#79f5a6');label('¥',x,z+7,'#115737',20)}
  }
  person(76,260-y,0);label(Math.floor(d)+' m',50,29,'#fff3cf');
- if(until>0)label(flash,85,172-y,flash.startsWith('−')?'#ffbcac':'#bcffcd',18);
+ if(until>0)label(flash,85,165-y,flash.startsWith('−')?'#ffbcac':'#bcffcd',18);
  if(state!=='run'){
- box(0,0,520,310,'#07152199');
+ box(0,0,520,310,'#07152133');box(76,72,368,150,'#071a24da');box(76,72,368,1,'#d6ae73');box(76,221,368,1,'#d6ae73');
  const slide=Math.min(2,Math.floor((15-ad)/5));
  label(state==='ad'?'反诈公益广告  ·  '+Math.ceil(ad)+' s':'第 '+(leg+1)+' 段  /  04',260,101,'#f8ce88');
  label(state==='ad'?['警惕高额返利','切勿追加转账','保留证据，及时报警'][slide]:({ready:'点击出发',pause:'暂停中',lost:'本期还款不足',win:'房贷还清了！'})[state],260,157,'#fff5d6',29);
