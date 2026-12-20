@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>助力南枝逃离原生家庭</title><link rel="icon" href="favicon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091413;color:#f4e9cd;font:16px/1.6 "Songti SC",SimSun,serif;text-align:center}body:before{content:"";position:fixed;inset:0;background:linear-gradient(#07151477,#071210e8),url(art10.webp) center/cover;z-index:-1}
+main{width:min(92vw,490px);margin:auto;padding:3vh 0}small{color:#dbc591;letter-spacing:.21em}h1{font-size:clamp(21px,6vw,32px);font-weight:500;letter-spacing:.04em;margin:7px 0}p{margin:8px 0;color:#d1ddd4}header,footer{display:flex;align-items:center;justify-content:space-between;margin:10px 0}button,a{font:inherit;color:#ffedc4;cursor:pointer;touch-action:manipulation}button{border:1px solid #d9c59270;background:#152823;border-radius:9px;min-height:42px;padding:5px 14px}button:active{background:#795636}button:focus-visible{outline:2px solid gold}
+#board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:3px;padding:6px;background:#091413eb;border:1px solid #bd9a61;border-radius:10px;aspect-ratio:1;width:min(100%,55vh);margin:auto;box-shadow:0 10px 32px #0006;touch-action:none}
+.cell{display:grid;place-items:center;position:relative;background:#274039;border-radius:4px;color:#ffe09c;font-size:clamp(16px,4vw,23px);min-width:0;overflow:hidden}
+.wall{background:repeating-linear-gradient(90deg,#121d1c 0 5px,#1c2a28 5px 7px);border:1px solid #37443e}
+.trap{background:#592925;color:#ffb7a3;box-shadow:inset 0 0 12px #281719}
+.item{background:#695432;border:1px solid #d7b979}.door{background:#285b54;border:2px double #9bbeb1}
+.cell img{position:absolute;width:92%;filter:drop-shadow(0 0 4px #ffc)}
+#pad{display:grid;grid-template-columns:repeat(3,64px);gap:5px;justify-content:center}#pad button{font:22px system-ui}#msg{min-height:26px;font-size:15px;color:#ffdda9}footer{font-size:13px;color:#c6d6cc}dialog{background:#101f1c;color:#f7e8cf;border:1px solid #a88b56;border-radius:14px;width:min(90%,390px);padding:30px 18px}dialog::backdrop{background:#030807bf;backdrop-filter:blur(5px)}dialog button{display:block;margin:12px auto 0;width:88%}#revive{background:#ebcf94;color:#231d16}#revive:disabled{cursor:default}progress{accent-color:#dbb572;width:88%}h2{font-weight:400} [hidden]{display:none!important}
+</style>
+<main><small>画皮 · 无相　/　迷宅</small><h1>助力南枝逃离原生家庭</h1>
+<p>收齐金色的钥、信、箱，走到「出」字门。</p>
+<header><span id="level"></span><span id="bag"></span><button id="reset">重开本关</button></header>
+<div id="board" aria-label="迷宫，滑动或用方向键移动"></div>
+<p id="msg" role="status"></p>
+<div id="pad"><button style="grid-column:2" aria-label="向上">↑</button><button style="grid-column:1" aria-label="向左">←</button><button aria-label="向下">↓</button><button aria-label="向右">→</button></div>
+<footer>滑动棋盘或按方向键移动<a href="https://jueying2233.github.io/portfolio-pages/">返回短片 ↗</a></footer></main>
+<dialog id="modal"><small id="tag"></small><h2 id="title"></h2><p id="copy"></p><progress hidden max="15"></progress><button id="revive"></button><button id="again">重新挑战本关</button></dialog>
+<script>
+const el=id=>document.getElementById(id), modal=el('modal'),board=el('board'),bar=document.querySelector('progress');
+// 每走一步消耗一点灯油，红雾额外消耗三点。墙和锁住的出口不消耗。
+const maps=[
+['旧居',24,'S..#..E','.#.#.#.','钥#...#.','..#雾#.信','.#...#.','...#...','箱..#...'],
+['长廊',37,'S..雾..信','.#.#.#.','...#...','##钥.雾##','...#...','.#.#.#.','箱..雾..E'],
+['夜门',29,'S.雾..#E','.#.#.#.','信#.#...','..雾钥#雾.','.#.#.#.','.#...#.','...#..箱']];
+let stage=0,pos,oil,tiles,count,mode;
+const dirs=[-7,-1,7,1];
+function start(){
+ modal.close();mode='play';tiles=maps[stage].slice(2).join('').split('');
+ pos=0;count=0;oil=maps[stage][1];draw('避开红雾，灯油耗尽就会迷失。');
+}
+function draw(message){
+ el('level').textContent=(stage+1)+'/3 · '+maps[stage][0];el('bag').textContent='灯油 '+oil+'　行囊 '+count+'/3';
+ el('msg').textContent=message;
+ board.innerHTML=tiles.map((c,i)=>{
+ const kind=c==='#'?'wall':c==='雾'?'trap':c==='E'?'door':'钥信箱'.includes(c)?'item':'';
+ return '<div class="cell '+kind+'">'+(i===pos?'<img src="favicon.png" alt="南枝">':c==='E'?'出':kind&&kind!=='wall'?c:'')+'</div>';
+ }).join('');
+}
+function move(d){
+ if(mode!=='play'||!dirs.includes(d))return;
+ let next=pos+d,c=tiles[next];
+ if(!c||c==='#'||Math.abs(next%7-pos%7)>1)return;
+ if(c==='E'&&count<3){el('msg').textContent='行囊还缺 '+(3-count)+' 件物品。';return}
+ pos=next;oil=Math.max(0,oil-(c==='雾'?4:1));
+ let tip=c==='雾'?'误入红雾，灯油减少 4 点。':'每走一步消耗 1 点灯油。';
+ if('钥信箱'.includes(c)){tiles[pos]='.';count++;tip='找到了'+({钥:'钥匙',信:'家书',箱:'行李箱'})[c]+'。'}
+ draw(count===3?'行囊已齐，前往出口。':tip);
+ if(c==='E'||!oil)finish(c==='E');
+}
+// 通关优先判定，最后一点灯油也可以抵达出口。
+function finish(win){
+ mode=win?'win':'lost';const last=stage===2;
+ el('tag').textContent=maps[stage][0];el('title').textContent=win?(last?'天亮了，南枝。':'穿过院门'):'灯油已尽';
+ el('copy').textContent=win?(last?'她拉起行李箱，走向自己的清晨。':'前面还有一扇门。'):'可保留位置和物品，补满灯油。';
+ bar.hidden=true;el('again').hidden=win;el('revive').disabled=false;
+ el('revive').textContent=win?(last?'再玩一次':'下一关'):'看 15 秒公益广告复活';
+ modal.showModal();
+}
+modal.oncancel=e=>e.preventDefault();
+let timer;
+function restart(){clearInterval(timer);start()}
+el('again').onclick=el('reset').onclick=restart;
+el('revive').onclick=()=>{
+ if(mode==='win'){stage=(stage+1)%3;start();return}
+ if(mode!=='lost')return;
+ // 本地反诈公益图文，无广告平台。只计算页面可见的时间，重开可中止。
+ mode='ad';bar.hidden=false;el('revive').disabled=true;el('tag').textContent='反诈公益广告';
+ const slides=[['好茶作饵','先让你小赚一笔，再催你投入更多。'],['警惕“稳赚”','遇到高额返利承诺，先停下来核实。'],['守住下一笔钱','怀疑被骗，停止转账，保留记录，尽快报警。']];
+ let t=0,prev=performance.now();
+ function tick(){
+ const now=performance.now();if(!document.hidden)t+=Math.min(250,now-prev);prev=now;
+ bar.value=t/1000;[el('title').textContent,el('copy').textContent]=slides[Math.min(2,Math.floor(t/5000))];
+ el('revive').textContent=Math.ceil((15000-t)/1000)+' 秒后复活';
+ if(t>=15000){clearInterval(timer);modal.close();mode='play';oil=maps[stage][1];draw('灯火重燃，继续前行。')}
+ }
+ tick();timer=setInterval(tick,100);
+};
+document.querySelectorAll('#pad button').forEach((b,i)=>b.onclick=()=>move(dirs[i]));
+onkeydown=e=>{const i=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].indexOf(e.key);if(i>=0){e.preventDefault();move(dirs[i])}};
+let point;
+board.onpointerdown=e=>{point=[e.clientX,e.clientY];board.setPointerCapture(e.pointerId)};
+board.onpointerup=e=>{if(!point)return;let x=e.clientX-point[0],y=e.clientY-point[1];point=null;if(Math.max(Math.abs(x),Math.abs(y))>15)move(Math.abs(x)>Math.abs(y)?Math.sign(x):7*Math.sign(y))};
+start();
+</script></html>
+
