@@ -6,11 +6,11 @@
 </style>
 <main><nav>画皮 · 无相　 /　街机篇<a href="./index.html">去玩迷宅 ↗</a></nav>
 <header><h1>南枝还贷记</h1><button id="pause" disabled>暂停</button></header>
-<div class="stats"><div>手中现金<b id="cash"></b></div><div>剩余房贷<b id="debt"></b></div><div>下个检查点<b id="dist"></b></div></div>
-<progress id="meter" max="1000" value="0"></progress>
+<div class="stats"><div>手中现金<b id="cash"></b></div><div>累计还款<b id="debt"></b></div><div>下个检查点<b id="dist"></b></div></div>
+<progress id="meter" max="250" value="0"></progress>
 <canvas width="1040" height="620" aria-label="南枝跑酷，点击跳跃"></canvas>
 <button id="action">开始奔跑</button><p id="tip" role="status"></p>
-<p>绿钞 +5 万　·　撞到王生或青黛 −5 万<br>每 250 米还款 25 万，多余现金保留。跑完四段，还清 100 万房贷。</p>
+<p>绿钞 +5 万　·　撞到王生或青黛 −5 万<br>每 250 米还款 25 万，多余现金保留。无尽模式，看看你能跑多远。</p>
 <footer><a href="https://jueying2233.github.io/portfolio-pages/">← 返回短片</a><button id="reset">从头再来</button></footer></main>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
@@ -22,21 +22,21 @@ const routes=['mamhmahmhma','mahmmhahmam','ahmahmmahmm','mhamhamahmm'];
 let state,leg,d,money,bank,y,v,items,flash,until,ad,last=0;
 function section(i,b){
  leg=i;bank=money=b;d=i*250;y=v=until=0;
- items=[...routes[i]].map((type,j)=>({type,x:d+26+j*20,h:type==='a'?108:24,person:(j+i)%2}));
+ items=[...routes[i%routes.length]].map((type,j)=>({type,x:d+26+j*20,h:type==='a'?140:24,person:(j+i)%2}));
  // 障碍交替出现，让每段都有王生和青黛。
  let k=i;for(const o of items)if(o.type==='h')o.person=k++%2;
  change('ready');
 }
-const words={ready:'开始奔跑',run:'跳跃 · 点击画面或按空格',pause:'继续奔跑',lost:'看 15 秒公益广告复活',win:'再跑一次',ad:'公益广告'};
+const words={ready:'开始奔跑',run:'跳跃 · 点击画面或按空格',pause:'继续奔跑',lost:'看 15 秒公益广告复活',ad:'公益广告'};
 function change(s){
  state=s;$('action').textContent=words[s];$('action').disabled=s==='ad';$('pause').disabled=s!=='run';
- $('tip').textContent=({ready:'点画面出发，靠近红色人物时起跳。',run:'空中绿钞需要跳起拾取。',pause:'已暂停，点击继续。',lost:'还差 '+(25-money)+' 万。复活重跑本段，保留此前还款和结余。',ad:'倒计时结束后可重跑本段，切到后台暂停计时。',win:'四次还款完成，南枝终于拿到了自己的房钥匙。'})[s];
+ $('tip').textContent=({ready:'点画面出发，靠近拦路人时起跳。',run:'空中绿钞需要跳起拾取。',pause:'已暂停，点击继续。',lost:'还差 '+(25-money)+' 万。复活重跑本段，保留此前还款和结余。',ad:'倒计时结束后可重跑本段，切到后台暂停计时。'})[s];
 }
 function act(){
- if(state==='run'){if(y===0)v=455}
+ if(state==='run'){if(y===0)v=520}
  else if(state==='ready'||state==='pause')change('run');
  else if(state==='lost'){ad=15;change('ad')}
- else if(state==='win')section(0,0)
+
 }
 $('action').onclick=act;canvas.onclick=act;$('reset').onclick=()=>section(0,0);$('pause').onclick=()=>change('pause');
 onkeydown=e=>{if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)act()}};
@@ -49,7 +49,8 @@ function step(dt){
  $('action').textContent='公益广告 · '+Math.ceil(ad)+' 秒';return
  }
  if(state!=='run')return;
- d+=(16+leg*1.5)*dt;v-=1100*dt;y=Math.max(0,y+v*dt);if(!y)v=0;
+ // 限制后期速度，保证连续障碍间仍有落地时间。按抛物线计算高度，减少帧率影响。
+ d+=Math.min(21,16+leg*1.5)*dt;y=Math.max(0,y+v*dt-550*dt*dt);v-=1100*dt;if(!y)v=0;
  until-=dt;
  for(const o of items){
  if(o.hit||Math.abs(o.x-d)>3)continue;
@@ -58,11 +59,11 @@ function step(dt){
  o.hit=true;money+=hazard?-5:5;flash=hazard?'−5 万':'+5 万';until=.6;
  }}
  if(d>=(leg+1)*250){
- d=(leg+1)*250;
+ const traveled=d;d=(leg+1)*250;
  if(money<25){change('lost');return}
  money-=25;
- if(leg===3){change('win');return}
- section(leg+1,money);change('run');flash='已还 25 万';until=1.2
+ // 通过检查点时保持起跳状态和已跑过的距离。
+ const height=y,speed=v;section(leg+1,money);d=traveled;y=height;v=speed;change('run');flash='已还 25 万';until=1.2
  }
 }
 // 原创像素人物，发髻、衣色和步态区分角色。
@@ -70,22 +71,23 @@ function step(dt){
 const faces=[
 [
 '        ########',
-'      ##hhHHhhHh##',
-'     #hhHHHhhhHhhh#',
-'    #hhHHhhhhhphhh#',
-'   #hhHHhhhhh#sphhh#',
-'   #hHhhhhhh#sssphh#',
-'   #hhhhhh##ssssssh#',
-'   #hhhh##ssssssssh#',
-'   #hh##ssshhssshhs#',
-'   #h#pssssssssssss#',
-'   #h#ssssh##sss##s#',
-'    #hpssssHWsssHWs#',
-'    #hh#ssrrssssssr#',
-'     #h#psssssssss#',
-'      ##ppssssrrs#',
-'         #ppssss#',
-'          ######'],
+'      ##hhHHHhhh##',
+'     #hhHHHhhHHhhh#',
+'    #hHHhhhhhhhHhhh#',
+'   #hHhhhhhhh#hhhhhh#',
+'   #hhhHHhhh#sphhhhh#',
+'  #hhHHhhhh#sssp#hhhh#',
+'  #hhhhhh##sssssp#hhh#',
+'  #hhhhh#ssssssssshhh#',
+'  #hhh#pssppssssppshh#',
+'  #hh#psssssssssssshh#',
+'  #hh#sssh##sss##hsh#',
+'   #hhpsssW#sssW#ssh#',
+'   #hghsrrBBsssBBrrh#',
+'    #Whpssssssssssp#',
+'     #h#pssssrrssp#',
+'      #h##psssssp#',
+'       #  #######'],
 [
 '           ###  ##',
 '       ####HHh##h##',
@@ -125,7 +127,7 @@ const faces=[
 ];
 // 角色共用脚底锚点；南枝的裙摆、马尾、袖子跟随步态变化。
 function person(x,z,n){
- const ghost=n===2&&leg>=2;
+ const ghost=n===2&&leg%4>=2;
  const colors={'#':'#181722',h:n===1?'#40312f':'#2d2932',H:n===1?'#785b4d':'#554d56',W:'#fff6e5',s:'#ffdfc9',p:'#db9d89',r:'#e88481',g:'#957452',a:'#a9b6bb',b:'#778695',c:'#475466',t:'#c9ae94',u:'#997b69',k:'#523e35',m:'#b6dbd1',j:'#6faca4',f:'#e7e4d9'};
  if(ghost)Object.assign(colors,{s:'#b7bac3',p:'#777787',r:'#71616d',m:'#e2ded8',j:'#aea8ad',f:'#f5eee4'});
  function stamp(rows,top,left=0){
@@ -137,21 +139,27 @@ function person(x,z,n){
  const jumping=!n&&y>0,step=!n&&!jumping&&state==='run'?Math.floor(d*.93)%8:0;
  const sway=[0,1,2,1,0,-1,-2,-1][step],lift=jumping?1:Math.abs(sway)===2?1:0;
  if(!n){
- // 低马尾从耳后向后摆动，单独画在开衫后方。
- stamp(['     #gg#','    #hHh#','   #hHhh#','  #hhHh#',' #hhHh#',' #hhh#','#hhh#','#hh#',' #h#','  #'],16-lift,-2);
+ // 灰蓝开衫、杏色褶裙和棕色眼睛使用独立色板。
+ Object.assign(colors,{B:'#734637',H:'#61535a',h:'#352d39',s:'#ffe6d3',p:'#efa888',r:'#eea096',g:'#ffca70',a:'#c6d5d8',b:'#879eab',c:'#526278',t:'#deb997',u:'#ac7b63',l:'#f7d5aa'});
+ // 低马尾跟随步态摆动，起跳时裙摆后扬。
+ stamp(['     #ggghhh#','    #hHHh#','   #hHHhh#','  #hHhhh#',' #hHhhh#','#hhhhh#','#hhh##','#hh#',' #'],16-lift,-1-Math.abs(sway)/2);
  for(const side of [-1,1]){
- const foot=9+side*(3+(jumping?4:sway*2));
- stamp([' #ss#',' #ps#',' #WW##',' #WWWW#','  ####'],35-(jumping?side>0?4:2:side*sway<0?2:0),foot);
+ const foot=9+side*(3+(jumping?4:Math.max(-1,sway)*2));
+ // 从裙摆向脚踝逐行过渡，避免大步时脚部悬空。
+ const ankle=35-(jumping?side>0?3:1:side*sway<0?2:0);
+ for(let j=30;j<=ankle;j++)stamp(['#ps#'],j,Math.round(9+side*3+(foot-9-side*3)*(j-30)/(ankle-30)));
+ stamp([' #ps#',' #ss#',' #WW##',' #WffW#','  ####'],35-(jumping?side>0?3:1:side*sway<0?2:0),foot);
  }
- stamp(['       #aWsWWa#','      #aaWfWWba#','      #abWWWWba#','      #abWfWWbb#','      #abWWWWbb#','      #bbkkgkkb#','      #bbtuttu#','     #cbbtuttu#','     #cbbututtu#','     #cbbututtu#','     #cccututtuu#','     #ttuututtuu#','    #tttuututtuuk#','    #ttuutttuttuk#','   #tttuutttuttut#','  #tttuuttttuttut#','  #tuuuttttuttutu#','   #uuttttuuttuuk#','    #############'],18-lift);
- stamp(['##','#a#','#ab###','#bbass#',' #cc##'],20-lift,15);
- stamp(['  ###',' #aab#',' #abb#','#abb#','#bbc#','#cc#','#ss#',' ##'],19-lift,3-sway);
+ stamp(['   ##','  #ss#',' #aa#','#bb#',' ##'],20-lift,14-sway);
+ stamp(['       #aWpssWa#','      #abWWsWWba#','     #aabWfWWfbb#','     #abbWWfWWbc#','     #abbWfgWWbc#','     #bbbkkggkbc#','     #bbbuttttbc#','    #cbbbultltbc#','    #cbb#ultltuc#','    #cccuttltltu#'],19-lift);
+ stamp(['    #ttutltutltu#','   #tltutltutlttu#','   #tltutltutlttu#','  #tltuttltutlttu#',' #tttuuttltuttltu#',' #tuuuttuttuuttuu#','  ###############'],29-lift,jumping?-2:Math.min(0,sway));
+ stamp(['  ###',' #aab#','#aabb#','#abb#',' #bb##','  #ass#','   ###'],20-lift,3+sway);
  }else if(n===1){
  stamp(['        #WWWWWW#','      #taWffffWat#','     #ttutWWWWtutt#','    #tttutuWWututt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #ttukkkggkkutt#','     #ukkHHkkHHku#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kkkk#kkkk#','      #hhhh#hhhh##','      #hhhh#hhhhhh#','      #############'],18);
  }else{
  stamp(['      #h#WssWWh#','     #mh#WssWWhm#','    #mmhWWWWWhhmm#','    #mmhWffWWhhmm#','   #mmmhWWffWhhmmm#','   #mmmWffWWWWfmmm#','  #mmmfWWWWWWWffmmm#','  #mmmfjjjjjjjjfmmm#',' #mmmWfmjjmmjjmfWmmm#',' #mmmWfWjWjjWjWfWmmm#','#mmmWffWWfjjfWWffWmmm#','#mmmWffWWfjjfWWffWmmm#',' #mmWffWWfjjfWWffWmm#',' #mmWffWWfjjfWWffWmm#','  #mfWWWWfjjfWWWffm#','   #fWWWffjmffWWWff#','   #fWWWffjmffWWWff#','  #fWWWfffjmffWWWWff#','  #fWWWfffjmffWWWWff#',' #ffWWWfffmmffWWWWfff#',' #fffWWfffffffWWWffff#','  ###################'],18);
  }
- stamp(faces[n],2-lift);
+ stamp(faces[n],(n?2:1)-lift);
  if(n===2){stamp(['r','r'],16,5);if(ghost)stamp(['pppp  ppp','h##p  h##','pppp  ppp'],12,9)}
  if(n){box(x-23,z-104,46,20,'#762d40');label(n===1?'王生':'青黛',x,z-89,'#fff0cd',15)}
 }
@@ -160,13 +168,13 @@ const town=new Image();
 town.src='town.webp';
 function draw(){
  box(0,0,520,310,'#183847');
- if(town.naturalWidth)g.drawImage(town,-Math.round(d*.04),0,560,280);
+ if(town.naturalWidth)g.drawImage(town,-Math.round(20-20*Math.cos(d*.002)),0,560,280);
  const mist=g.createLinearGradient(0,80,0,260);
  mist.addColorStop(0,'#04192b00');mist.addColorStop(1,'#041828ad');
  g.fillStyle=mist;g.fillRect(0,80,520,180);
  // 叶片沿街飘落，暂停时保持当前位置。
  for(let i=0;i<12;i++){
-  const x=(i*139-d*1.7+2800)%560-18,z=(i*83+d*.72)%246;
+  const x=(i*139-(d*1.7%560)+560)%560-18,z=(i*83+d*.72)%246;
   box(x+Math.sin(z*.07)*9,z,4,2,i%2?'#e9954b':'#cf5542')
  }
  box(0,232,520,5,'#11212e');box(0,232,520,1,'#887758');
@@ -196,11 +204,11 @@ function draw(){
  if(state!=='run'){
  box(0,0,520,310,'#07152133');box(76,72,368,150,'#071a24da');box(76,72,368,1,'#d6ae73');box(76,221,368,1,'#d6ae73');
  const slide=Math.min(2,Math.floor((15-ad)/5));
- label(state==='ad'?'反诈公益广告  ·  '+Math.ceil(ad)+' s':'第 '+(leg+1)+' 段  /  04',260,101,'#f8ce88');
- label(state==='ad'?['警惕高额返利','切勿追加转账','保留证据，及时报警'][slide]:({ready:'点击出发',pause:'暂停中',lost:'本期还款不足',win:'房贷还清了！'})[state],260,157,'#fff5d6',29);
- label(state==='ad'?['小额返利可能是诱饵','别为追回损失投入更多钱','保存聊天记录和交易凭证'][slide]:state==='lost'?'还差 '+(25-money)+' 万':state==='win'?'南枝，往前走吧。':state==='pause'?'点击继续':'跳过王生和青黛，收集绿色钞票',260,197,'#fff1dc',18);
+ label(state==='ad'?'反诈公益广告  ·  '+Math.ceil(ad)+' s':'第 '+(leg+1)+' 段  ·  无尽模式',260,101,'#f8ce88');
+ label(state==='ad'?['警惕高额返利','切勿追加转账','保留证据，及时报警'][slide]:({ready:'点击出发',pause:'暂停中',lost:'本期还款不足'})[state],260,157,'#fff5d6',29);
+ label(state==='ad'?['小额返利可能是诱饵','别为追回损失投入更多钱','保存聊天记录和交易凭证'][slide]:state==='lost'?'还差 '+(25-money)+' 万':state==='pause'?'点击继续':'跳过王生和青黛，收集绿色钞票',260,197,'#fff1dc',18);
  }
- $('cash').textContent=money+' 万';$('debt').textContent=(state==='win'?0:100-leg*25)+' 万';$('dist').textContent=Math.ceil((leg+1)*250-d)+' m';$('meter').value=d;
+ $('cash').textContent=money+' 万';$('debt').textContent=(leg*25)+' 万';$('dist').textContent=Math.ceil((leg+1)*250-d)+' m';$('meter').value=d-leg*250;
 }
 function loop(now){step(Math.max(0,Math.min(state==="ad"?15:.04,(now-last)/1000)));last=now;draw();requestAnimationFrame(loop)}
 section(0,0);requestAnimationFrame(loop);
